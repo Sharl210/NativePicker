@@ -4,7 +4,7 @@
 
 [下载 v1.0.0 APK](https://github.com/Sharl210/NativePicker/releases/download/v1.0.0/NativePicker-1.0.0.apk) · [版本说明](https://github.com/Sharl210/NativePicker/releases/tag/v1.0.0) · [完整排查记录](docs/analysis.md) · [编译与签名](docs/build.md) · [MIT](LICENSE)
 
-> **验证范围**　已在实机确认原系统的数据源配置与截图提交时间，已完成源码构建、模拟回调测试和 APK 签名验证。v1.0.0 还没有在真机启用后做前后对照。能否切换数据源、是否缩短等待时间，需要在目标固件上验证。
+> **验证范围**　在 realme RMX5200（Android 17，ColorOS 相册 17.31.17）上启用 v1.0.0 后，已确认系统照片选择器改用了 Android 原生本地数据源。新图能否更快出现在选图页，还需在同一应用中对照测试。
 
 ## 适用场景
 
@@ -25,25 +25,47 @@
 1. 需要支持传统 Xposed API 82 的 LSPosed 环境。下载并安装 [NativePicker-1.0.0.apk](https://github.com/Sharl210/NativePicker/releases/download/v1.0.0/NativePicker-1.0.0.apk)。模块没有桌面入口。
 2. 打开 LSPosed 的模块列表，启用 **NativePicker · 原生选图**。
 3. 只勾选推荐作用域 **相册**（`com.coloros.gallery3d`）。无需勾选系统框架、媒体存储、照片选择器或其他应用。
-4. 保存当前工作后重启手机，让相册重新加载模块、媒体服务重新选择数据源。
-5. 用同一个应用保存一张新图，不打开相册，直接调出 Android 照片选择器比较。截图和普通保存请分开测。
+4. **先重启相册，再重启系统媒体选择器（Android Photo Picker）。** 不方便分别重启时，也可以保存当前工作后重启手机。
+5. 重新打开系统选图页，按[下方说明](#判断是否生效)检查当前数据源。
+6. 用同一个应用保存一张新图，不打开相册，直接调出 Android 照片选择器比较。截图和普通保存请分开测。
 
 切换可能影响厂商相册分组、排序或仅在厂商相册中可见的条目。如果选图异常，在 LSPosed 停用模块并重启。无需清除相册数据或重建媒体库。
 
 ## 判断是否生效
 
-有 ADB 的用户可在启用前后分别打开一次 Android 照片选择器，然后运行以下只读查询。在有权限的手机终端里也可直接运行 `dumpsys` 部分。
+**如果只重启了相册，查询结果可能仍指向 ColorOS 相册。** MediaProvider 在初始化时选择本地数据源，运行期间可能沿用之前的选择。请再重启系统媒体选择器，重新打开选图页复查。无需把媒体选择器加入 LSPosed 作用域。
+
+打开 Android 照片选择器后，任选一种方式查询当前数据源。两条命令都只读取系统状态。
+
+**电脑端 ADB**
 
 ```sh
 adb shell 'dumpsys activity provider media | grep -F "mLocalProvider="'
 ```
 
-| 读到的值 | 含义 |
-| --- | --- |
-| `com.coloros.gallery3d.photopicker` | 当前仍由 ColorOS 相册提供本地数据 |
-| `com.android.providers.media.photopicker` | 当前使用 Android 原生本地源 |
+**手机端 Root 终端**
 
-在本次研究的系统上，Picker 数据库和同步控制器各输出一行。两处都要检查。没有输出时，仅凭这一条命令无法判断。
+```sh
+dumpsys activity provider media | grep -F "mLocalProvider="
+```
+
+### 实机对照（realme RMX5200）
+
+启用模块后只重启相册，两行仍指向 ColorOS 相册。
+
+```text
+mLocalProvider=com.coloros.gallery3d.photopicker
+mLocalProvider=com.coloros.gallery3d.photopicker
+```
+
+再重启系统媒体选择器，两行都变为 Android 原生本地源。
+
+```text
+mLocalProvider=com.android.providers.media.photopicker
+mLocalProvider=com.android.providers.media.photopicker
+```
+
+这台设备的 Picker 数据库和同步控制器各输出一行。**两行都指向 Android 原生本地源，才与本次切换成功的结果一致。** 如果两行不一致或没有输出，仅凭这次查询无法确认切换成功。
 
 在 LSPosed 日志中搜索 `[NativePicker]`。`Gallery availability hook registered` 表示已注册回调。`isGalleryDataValid: gallery_data_is_available=false` 表示进程内首次改写成功。**判断切换看实际数据源，判断体验看新图何时出现在同一个选图页。** 固件更新后如果出现 `Gallery hook unavailable`，请停止使用并检查接口版本。
 
