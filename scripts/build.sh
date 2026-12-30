@@ -31,9 +31,10 @@ mkdir "$tmp"/{classes,tests,dex}
 javac -encoding UTF-8 --release 8 -Xlint:-options -proc:none -g:none \
     -cp deps/android.jar:deps/api-82.jar -d "$tmp/classes" src/dev/nativepicker/coloros/*.java
 # 模拟 Android / Xposed 环境调用上一步编译的入口。测试替身不交给 D8。
+shopt -s globstar
 javac -encoding UTF-8 --release 8 -Xlint:-options -proc:none -cp "$tmp/classes" \
-    -d "$tmp/tests" tests/android/os/*.java tests/de/robv/android/xposed/{,callbacks/}*.java
-java -ea -cp "$tmp/classes:$tmp/tests" de.robv.android.xposed.TestEntry
+    -d "$tmp/tests" tests/**/*.java
+java -ea -Djava.io.tmpdir="$(cd "$tmp" && pwd)" -cp "$tmp/classes:$tmp/tests" de.robv.android.xposed.TestEntry
 
 aapt2 compile --dir res -o "$tmp/res.zip"
 aapt2 link -I "$framework" --manifest AndroidManifest.xml -A assets -o "$tmp/base.apk" "$tmp/res.zip"

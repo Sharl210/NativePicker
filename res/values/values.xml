@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NativePicker · 原生选图</string>
-    <string name="module_description">让 Android 照片选择器改用系统媒体库。只需勾选 ColorOS 系统相册，启用或停用后建议重启手机。</string>
+    <string name="module_description">原生选图。相册 17.31.17 主进程运行时，自动分批补查近 30 天的漏图，保存进度。只勾选相册，先重启相册，再重启系统媒体选择器。</string>
     <string-array name="xposed_scope" translatable="false">
         <item>com.coloros.gallery3d</item>
     </string-array>

@@ -26,6 +26,14 @@ public final class PickerHook implements IXposedHookLoadPackage {
             XposedBridge.log("[NativePicker] Gallery hook unavailable: "
                 + incompatible.getClass().getName());
         }
+        if (GALLERY.equals(pkg.processName)) {
+            try {
+                GalleryRepair.install(pkg.classLoader);
+            } catch (LinkageError | RuntimeException incompatible) {
+                XposedBridge.log("[NativePicker] Gallery repair unavailable: "
+                    + incompatible.getClass().getName());
+            }
+        }
     }
 
     private static final class AvailabilityHook extends XC_MethodHook {

@@ -38,5 +38,17 @@ public final class TestEntry {
         }
         assert XposedBridge.logs==2;
         System.out.println("PASS: actual compiled entry point + simulated Android/Xposed callbacks");
+        assert XposedHelpers.resume==null && XposedHelpers.appCreated==null;
+        p.processName=p.packageName;
+        module.handleLoadPackage(p);
+        assert XposedHelpers.resume!=null && XposedHelpers.appCreated!=null;
+        try {
+            RepairTest.run();
+            assert run(AUTH,METHOD,b,false)!=b;
+        } catch (Throwable failure) {
+            failure.printStackTrace();
+            System.exit(1);
+        }
+        System.exit(0);
     }
 }
